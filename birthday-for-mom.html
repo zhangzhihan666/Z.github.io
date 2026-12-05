@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#05060b">
+<title>祝妈妈生日快乐 🎂</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎂</text></svg>">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05060b;touch-action:manipulation;
+    font-family:"Noto Sans CJK SC","PingFang SC","Microsoft YaHei",sans-serif;
+    -webkit-tap-highlight-color:transparent}
+
+  /* WebGL 真 3D 画布 */
+  #gl{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:1}
+
+  /* 代码编辑器背景：0-300ms 淡入，2800ms 起淡出至 0.15 */
+  #codeBg{position:fixed;inset:0;z-index:2;opacity:0;pointer-events:none;
+    background:radial-gradient(ellipse at 50% 42%,#0e1524 0%,#080b14 58%,#03050a 100%)}
+  .code-window{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+    width:min(1040px,95vw);height:min(780px,92vh);
+    background:rgba(10,14,22,.82);border:1px solid rgba(120,150,200,.15);border-radius:12px;
+    box-shadow:0 30px 90px rgba(0,0,0,.6),inset 0 0 120px rgba(30,60,110,.08);
+    overflow:hidden}
+  .titlebar{height:38px;background:rgba(255,255,255,.035);
+    border-bottom:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:8px;padding:0 14px}
+  .dot{width:11px;height:11px;border-radius:50%}
+  .dot.r{background:#ff5f57}.dot.y{background:#febc2e}.dot.g{background:#28c840}
+  .titlebar .file{margin-left:14px;font-size:12px;color:#7d8796;letter-spacing:.4px;
+    font-family:"Noto Sans Mono CJK SC",Menlo,Consolas,monospace}
+  .code-content{padding:16px 0;font-family:"Noto Sans Mono CJK SC",Menlo,Consolas,"Courier New",monospace;
+    font-size:clamp(8px,1.02vw,13px);line-height:1.75;color:#d4d4d4;white-space:pre}
+  .code-line{height:1.75em;display:flex;padding:0 18px}
+  .ln{width:2.8em;flex:none;text-align:right;padding-right:1.4em;color:#3d4757;user-select:none}
+  .code-content .cm{color:#5f7a8a}
+  .code-content .st{color:#e8c07a}
+  .code-content .kw{color:#c792ea}
+  .code-content .nu{color:#82aaff}
+  .cursor{display:inline-block;width:7px;height:1.05em;background:#ffffff;
+    vertical-align:-2px;animation:blink .5s steps(1) infinite}
+  @keyframes blink{50%{opacity:0}}
+
+  /* 文案层 */
+  .overlay{position:fixed;left:50%;z-index:5;pointer-events:none;opacity:0;will-change:transform,opacity;
+    text-align:center;white-space:nowrap}
+  #countdown{top:46%;transform:translate(-50%,-50%);font-size:clamp(110px,24vw,210px);font-weight:800;
+    color:#fff;background:linear-gradient(180deg,#fff 0%,#ffd97a 55%,#ff9ec4 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 30px rgba(255,190,110,.6))}
+  #mainTitle{top:10%;
+    font-family:"Noto Serif CJK SC","Songti SC",serif;
+    font-size:clamp(26px,6.6vw,56px);font-weight:700;letter-spacing:.08em;
+    background:linear-gradient(180deg,#fff8e7 0%,#ffd97a 45%,#f5a94b 100%);
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+    filter:drop-shadow(0 0 18px rgba(255,190,90,.55))}
+  #subEn{top:17%;font-family:"Z003","URW Chancery L","Brush Script MT",cursive;
+    font-size:clamp(18px,3.8vw,32px);color:#ffe4a8;
+    text-shadow:0 0 16px rgba(255,190,90,.7)}
+  #blessing{top:23%;font-size:clamp(11px,2.4vw,16px);letter-spacing:.22em;
+    color:rgba(255,240,220,.85);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+  #hint{bottom:24px;font-size:clamp(10px,2.2vw,14px);letter-spacing:.18em;
+    color:rgba(255,235,205,.65);text-shadow:0 2px 10px rgba(0,0,0,.6)}
+
+  @media (max-height:620px){
+    #mainTitle{top:6%}#subEn{top:14%}#blessing{top:21%}
+    .code-window{height:96vh}
+  }
+</style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <div id="codeBg">
+    <div class="code-window">
+      <div class="titlebar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="file">birthday_for_mom.js</span>
+      </div>
+      <div class="code-content" id="code"></div>
+    </div>
+  </div>
+
+  <div class="overlay" id="countdown">3</div>
+  <div class="overlay" id="mainTitle">祝妈妈生日快乐</div>
+  <div class="overlay" id="subEn">Happy Birthday, Dear Mom</div>
+  <div class="overlay" id="blessing">愿岁月温柔，愿您笑里藏甜</div>
+  <div class="overlay" id="hint">点击屏幕 · 再看一次</div>
+
+<script type="module">
+/* ---------- 加载 Three.js（多 CDN 容错） ---------- */
+let THREE = null;
+for (const url of [
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://esm.sh/three@0.160.0'
+]) {
+  try { THREE = await import(url); break; } catch (e) { /* 换下一个源 */ }
+}
+if (!THREE) {
+  document.getElementById('hint').textContent = '网络异常，3D 场景加载失败';
+  document.getElementById('hint').style.opacity = 1;
+  throw new Error('Three.js 加载失败');
+}
+
+/* ---------- 无 WebGL 时的降级动画（保证任何设备都能看到祝福） ---------- */
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch (e) { return false; }
+}
+function runFallback() {
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const ease = p => 1 - Math.pow(1 - p, 3);
+  const scene = document.createElement('div');
+  scene.style.cssText = 'position:fixed;inset:0;z-index:1;overflow:hidden;background:radial-gradient(ellipse at 50% 80%,#241726 0%,#0b0a16 55%,#05060b 100%)';
+  const cake = document.createElement('div');
+  cake.style.cssText = 'position:absolute;left:50%;top:60%;transform:translate(-50%,-50%);width:clamp(170px,34vw,250px);height:clamp(150px,30vw,220px);filter:drop-shadow(0 0 45px rgba(255,170,100,.55));animation:floatCake 3.6s ease-in-out infinite';
+  cake.innerHTML =
+    '<i class="c-decoration heart">♥</i>' +
+    '<i class="c-tier t1"></i><i class="c-tier t2"></i><i class="c-tier t3"></i>' +
+    '<i class="c-candle c-a"></i><i class="c-candle c-b"></i><i class="c-candle c-c"></i>' +
+    '<i class="c-flame f-a"></i><i class="c-flame f-b"></i><i class="c-flame f-c"></i>' +
+    '<i class="c-plate"></i>';
+  const heart = document.createElement('div');
+  heart.textContent = '♥';
+  heart.style.cssText = 'position:absolute;left:50%;top:27%;transform:translateX(-50%);font-size:clamp(50px,11vw,110px);color:#ff9ec4;text-shadow:0 0 40px rgba(255,130,180,.9);animation:beat 1.6s ease-in-out infinite';
+  const spark = document.createElement('div');
+  spark.style.cssText = 'position:absolute;inset:0;background-image:radial-gradient(2px 2px at 20% 30%,#ffe0a0,transparent),radial-gradient(2px 2px at 70% 20%,#ffc0d8,transparent),radial-gradient(2px 2px at 85% 65%,#ffe0a0,transparent),radial-gradient(2px 2px at 15% 75%,#fff,transparent),radial-gradient(2px 2px at 50% 90%,#ffc0d8,transparent);background-size:280px 280px;opacity:.65;animation:drift 12s linear infinite';
+  scene.append(spark, heart, cake);
+  document.body.appendChild(scene);
+  const st = document.createElement('style');
+  st.textContent = `
+    @keyframes floatCake{50%{transform:translate(-50%,-54%)}}
+    @keyframes beat{50%{transform:translateX(-50%) scale(1.14)}}
+    @keyframes drift{to{background-position:0 280px}}
+    @keyframes flicker{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.75;transform:scale(1.18)}}
+    .c-tier{position:absolute;left:50%;transform:translateX(-50%);border-radius:10px;
+      box-shadow:inset 0 -10px 18px rgba(120,50,40,.16),0 6px 14px rgba(0,0,0,.3)}
+    .c-tier:before{content:"";position:absolute;left:0;right:0;top:-7px;height:16px;border-radius:50%;background:#fff8ee}
+    .c-tier:after{content:"";position:absolute;left:0;right:0;top:-2px;height:9px;border-radius:50%;background:rgba(255,190,205,.75)}
+    .t1{bottom:12%;width:88%;height:34%;background:linear-gradient(180deg,#fff2e2,#ffd9c6)}
+    .t2{bottom:43%;width:64%;height:28%;background:linear-gradient(180deg,#ffe0e9,#ffc4d6)}
+    .t3{bottom:68%;width:42%;height:24%;background:linear-gradient(180deg,#fff6e8,#ffe2bf)}
+    .c-plate{position:absolute;left:50%;bottom:5%;width:100%;height:8%;transform:translateX(-50%);
+      border-radius:50%;background:linear-gradient(180deg,#f2d89a,#b98a3e);box-shadow:0 6px 20px rgba(0,0,0,.5)}
+    .c-candle{position:absolute;bottom:89%;width:3.5%;height:17%;border-radius:2px;
+      background:repeating-linear-gradient(180deg,#fff4e8 0 6px,#ff9fb8 6px 11px)}
+    .c-a{left:43%}.c-b{left:50%}.c-c{left:57%}
+    .c-flame{position:absolute;bottom:105%;width:4%;height:10%;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;
+      background:radial-gradient(circle at 50% 65%,#fffbe8 0 20%,#ffcf5c 45%,#ff8a3d 100%);
+      box-shadow:0 0 18px 6px rgba(255,170,80,.75);animation:flicker .45s ease-in-out infinite alternate;transform-origin:50% 100%}
+    .f-a{left:42.2%}.f-b{left:49.2%;animation-delay:.15s}.f-c{left:56.2%;animation-delay:.3s}
+    .c-decoration.heart{position:absolute;left:50%;bottom:104%;transform:translateX(-50%);color:#ff9ec4;
+      font-size:clamp(26px,6vw,48px);text-shadow:0 0 26px rgba(255,130,180,.9);font-style:normal}
+  `;
+  document.head.appendChild(st);
+
+  const lines = [
+    '// birthday_for_mom.js', '// 献给世界上最美的你', '',
+    'const mom = { name: "妈妈", smile: Infinity };', '',
+    'function makeWish() {',
+    '  const cake = bake({ flavor: "strawberry", candles: 1 });',
+    '  cake.write("生日快乐");', '  return cake;', '}',
+    '', 'const surprise = makeWish();', 'surprise.lightCandles();',
+    'celebrate(surprise); // 我爱你 ❤'
+  ];
+  const codeEl = document.getElementById('code');
+  codeEl.innerHTML = lines.map((_, i) =>
+    `<div class="code-line"><span class="ln">${String(i + 1).padStart(2, '0')}</span><span class="txt"></span></div>`
+  ).join('');
+  const txts = [...codeEl.querySelectorAll('.txt')];
+  const total = lines.reduce((a, l) => a + l.length, 0);
+  const codeBg = document.getElementById('codeBg');
+  const cd = document.getElementById('countdown');
+  const title = document.getElementById('mainTitle');
+  const sub = document.getElementById('subEn');
+  const bless = document.getElementById('blessing');
+  const hint = document.getElementById('hint');
+  function put(el, op, dy, sc, bottom) {
+    el.style.opacity = op;
+    el.style.transform = bottom ? `translate(-50%,${dy}px) scale(${sc})`
+      : `translate(-50%,calc(-50% + ${dy}px)) scale(${sc})`;
+  }
+  function show(el, rt, start, dur, dy, bottom) {
+    const p = ease(clamp((rt - start) / dur, 0, 1));
+    put(el, p, dy * (1 - p), .94 + .06 * p, bottom);
+  }
+  let startAt = performance.now();
+  addEventListener('pointerdown', () => { startAt = performance.now(); });
+  function loop(now) {
+    requestAnimationFrame(loop);
+    const t = now - startAt, rt = t - 4800;
+    let cb = t < 300 ? t / 300 : t < 2800 ? 1 : t < 3300 ? 1 - .85 * ((t - 2800) / 500) : .15;
+    codeBg.style.opacity = clamp(cb, 0, 1);
+    const n = Math.floor(total * clamp((t - 150) / 2500, 0, 1));
+    let acc = 0;
+    txts.forEach((el, i) => {
+      const k = clamp(n - acc, 0, lines[i].length);
+      el.textContent = lines[i].slice(0, k);
+      acc += lines[i].length;
+    });
+    if (t >= 3000 && t < 4800) {
+      const d = ['3', '2', '1'][Math.floor((t - 3000) / 600)];
+      if (cd.textContent !== d) cd.textContent = d;
+      const local = (t - 3000) % 600;
+      put(cd, clamp(local / 110, 0, 1) * (1 - clamp((local - 430) / 170, 0, 1)), 0, 1 + .45 * (1 - local / 600));
+    } else put(cd, 0, 0, 1);
+    if (rt > 0) {
+      show(title, rt, 360, 820, -26);
+      show(sub, rt, 760, 820, 18);
+      show(bless, rt, 1160, 820, 14);
+      show(hint, rt, 1950, 760, 12, true);
+    } else {
+      [title, sub, bless, hint].forEach(el => el.style.opacity = 0);
+    }
+  }
+  requestAnimationFrame(loop);
+}
+
+if (!hasWebGL()) {
+  runFallback();
+} else {
+
+/* ---------- 基础工具 ---------- */
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const easeOutCubic = p => 1 - Math.pow(1 - p, 3);
+const easeOutBack = p => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
+
+/* ---------- 渲染器 / 场景 / 相机 ---------- */
+const canvas = document.getElementById('gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.15;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x05060b);
+scene.fog = new THREE.FogExp2(0x05060b, 0.022);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.1, 200);
+camera.position.set(0, 1.35, 9);
+camera.lookAt(0, 0.45, 0);
+
+/* ---------- 灯光 ---------- */
+scene.add(new THREE.AmbientLight(0xffffff, 1.15));
+scene.add(new THREE.HemisphereLight(0xffe6c8, 0x1b1220, 0.85));
+const keyLight = new THREE.PointLight(0xffb877, 34, 22, 2);
+keyLight.position.set(3.2, 4.2, 4.5);
+scene.add(keyLight);
+const fillLight = new THREE.PointLight(0xff8fb8, 22, 22, 2);
+fillLight.position.set(-4, 2.2, -2.5);
+scene.add(fillLight);
+const rimLight = new THREE.PointLight(0xffd9a0, 18, 16, 2);
+rimLight.position.set(0, 3.6, -3.5);
+scene.add(rimLight);
+
+/* ---------- 发光贴图 ---------- */
+function makeGlowTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0.00, 'rgba(255,255,255,1)');
+  g.addColorStop(0.18, 'rgba(255,235,190,0.92)');
+  g.addColorStop(0.45, 'rgba(255,175,100,0.38)');
+  g.addColorStop(1.00, 'rgba(255,120,60,0)');
+  x.fillStyle = g;
+  x.fillRect(0, 0, 128, 128);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const glowTex = makeGlowTexture();
+
+/* ---------- 蛋糕 ---------- */
+const cake = new THREE.Group();
+cake.scale.setScalar(0.001);
+scene.add(cake);
+
+function addTier(rTop, rBot, h, color, y) {
+  const body = new THREE.Mesh(
+    new THREE.CylinderGeometry(rTop, rBot, h, 64, 1),
+    new THREE.MeshStandardMaterial({ color, roughness: 0.72, metalness: 0.02 })
+  );
+  body.position.y = y;
+  cake.add(body);
+
+  const cream = new THREE.MeshStandardMaterial({ color: 0xfff7ee, roughness: 0.55 });
+  const top = new THREE.Mesh(
+    new THREE.CylinderGeometry(rTop * 1.015, rTop * 1.015, 0.09, 64),
+    cream
+  );
+  top.position.y = y + h / 2;
+  cake.add(top);
+
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    const d = new THREE.Mesh(
+      new THREE.SphereGeometry(0.065 + Math.random() * 0.045, 10, 8),
+      cream
+    );
+    d.position.set(
+      Math.cos(a) * rTop * 1.01,
+      y + h / 2 - 0.02 - Math.random() * 0.14,
+      Math.sin(a) * rTop * 1.01
+    );
+    cake.add(d);
+  }
+}
+
+// 托盘
+const plate = new THREE.Mesh(
+  new THREE.CylinderGeometry(2.45, 2.45, 0.14, 72),
+  new THREE.MeshStandardMaterial({ color: 0xd9b46b, roughness: 0.35, metalness: 0.65 })
+);
+plate.position.y = -1.58;
+cake.add(plate);
+const plateGlow = new THREE.Sprite(new THREE.SpriteMaterial({
+  map: glowTex, color: 0xffb46b, transparent: true,
+  blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.5
+}));
+plateGlow.scale.set(7, 2.2, 1);
+plateGlow.position.set(0, -1.5, 0);
+cake.add(plateGlow);
+
+addTier(1.86, 1.96, 0.96, 0xffe9d8, -1.02);
+addTier(1.26, 1.36, 0.82, 0xffd2df, -0.13);
+addTier(0.78, 0.86, 0.66, 0xfff1dc, 0.61);
+
+// 糖粒
+const sprinkleColors = [0xff7fa8, 0xffd166, 0x8ecae6, 0xb6e48a, 0xffffff];
+for (let i = 0; i < 70; i++) {
+  const tier = i % 3;
+  const cfg = [
+    { r: 1.92, h: 0.96, y: -1.02 },
+    { r: 1.32, h: 0.82, y: -0.13 },
+    { r: 0.83, h: 0.66, y: 0.61 }
+  ][tier];
+  const a = Math.random() * Math.PI * 2;
+  const s = new THREE.Mesh(
+    new THREE.SphereGeometry(0.035, 8, 6),
+    new THREE.MeshStandardMaterial({ color: sprinkleColors[i % sprinkleColors.length], roughness: 0.4 })
+  );
+  s.scale.set(1, 0.5, 1.6);
+  s.position.set(
+    Math.cos(a) * cfg.r,
+    cfg.y + (Math.random() - 0.5) * cfg.h * 0.8,
+    Math.sin(a) * cfg.r
+  );
+  s.rotation.y = a;
+  cake.add(s);
+}
+
+// 蜡烛 + 火焰
+function makeStripeTexture() {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 256;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff4e8'; x.fillRect(0, 0, 64, 256);
+  x.fillStyle = '#ff9fb8';
+  for (let y = 0; y < 256; y += 32) x.fillRect(0, y, 64, 15);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const stripeTex = makeStripeTexture();
+const flames = [];
+for (let i = 0; i < 5; i++) {
+  const a = (i / 5) * Math.PI * 2;
+  const cx = Math.cos(a) * 0.42;
+  const cz = Math.sin(a) * 0.42;
+
+  const candle = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.05, 0.05, 0.56, 18),
+    new THREE.MeshStandardMaterial({ map: stripeTex, roughness: 0.7 })
+  );
+  candle.position.set(cx, 1.23, cz);
+  cake.add(candle);
+
+  const wick = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.008, 0.008, 0.08, 8),
+    new THREE.MeshBasicMaterial({ color: 0x3a2418 })
+  );
+  wick.position.set(cx, 1.55, cz);
+  cake.add(wick);
+
+  const flame = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 14, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffb84d })
+  );
+  flame.scale.y = 1.9;
+  flame.position.set(cx, 1.65, cz);
+  cake.add(flame);
+
+  const core = new THREE.Mesh(
+    new THREE.SphereGeometry(0.024, 10, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfffbe8 })
+  );
+  core.position.set(cx, 1.63, cz);
+  cake.add(core);
+
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: glowTex, color: 0xffb066, transparent: true,
+    blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.7
+  }));
+  glow.scale.set(0.62, 0.62, 1);
+  glow.position.set(cx, 1.66, cz);
+  cake.add(glow);
+
+  flames.push({ flame, core, glow, x: cx, y: 1.65, z: cz, phase: i * 1.7 });
+}
+
+/* ---------- 爱心粒子 ---------- */
+const heart = new THREE.Group();
+heart.visible = false;
+heart.position.set(0, 2.45, -0.4);
+scene.add(heart);
+{
+  const N = 360;
+  const pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const t = Math.random() * Math.PI * 2;
+    const x = 16 * Math.pow(Math.sin(t), 3);
+    const y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t);
+    const s = 0.052;
+    pos[i * 3]     = x * s + (Math.random() - 0.5) * 0.045;
+    pos[i * 3 + 1] = y * s;
+    pos[i * 3 + 2] = (Math.random() - 0.5) * 0.14;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xff9ec4, size: 0.085, map: glowTex,
+    transparent: true, opacity: 0.95,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  heart.add(new THREE.Points(geo, mat));
+}
+
+/* ---------- 环境金色浮尘 ---------- */
+const SP = 520;
+const spPos = new Float32Array(SP * 3);
+const spSpeed = new Float32Array(SP);
+const spPhase = new Float32Array(SP);
+for (let i = 0; i < SP; i++) {
+  spPos[i * 3]     = (Math.random() - 0.5) * 17;
+  spPos[i * 3 + 1] = Math.random() * 9 - 2;
+  spPos[i * 3 + 2] = (Math.random() - 0.5) * 9 - 1;
+  spSpeed[i] = 0.12 + Math.random() * 0.36;
+  spPhase[i] = Math.random() * Math.PI * 2;
+}
+const spGeo = new THREE.BufferGeometry();
+spGeo.setAttribute('position', new THREE.BufferAttribute(spPos, 3));
+const sparkles = new THREE.Points(spGeo, new THREE.PointsMaterial({
+  color: 0xffd9a0, size: 0.1, map: glowTex,
+  transparent: true, opacity: 0.75,
+  blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
+}));
+scene.add(sparkles);
+
+/* ---------- 星空 ---------- */
+{
+  const N = 420;
+  const p = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) {
+    const r = 22 + Math.random() * 40;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    p[i * 3]     = r * Math.sin(ph) * Math.cos(th);
+    p[i * 3 + 1] = Math.abs(r * Math.cos(ph)) * 0.7 + 2;
+    p[i * 3 + 2] = r * Math.sin(ph) * Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({
+    color: 0xbfd4ff, size: 0.14, transparent: true, opacity: 0.55,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  })));
+}
+
+/* ---------- 烟花 ---------- */
+const fireworks = [];
+const fwPalette = [0xffd680, 0xff9ec4, 0xffffff, 0xffbf8f, 0xff7fa8].map(h => new THREE.Color(h));
+function firework() {
+  const count = 150;
+  const pos = new Float32Array(count * 3);
+  const col = new Float32Array(count * 3);
+  const vel = [];
+  const origin = new THREE.Vector3(
+    (Math.random() - 0.5) * 8,
+    2.2 + Math.random() * 3.2,
+    -1.5 + Math.random() * 2.5
+  );
+  const base = fwPalette[Math.floor(Math.random() * fwPalette.length)];
+  for (let i = 0; i < count; i++) {
+    pos[i * 3] = origin.x; pos[i * 3 + 1] = origin.y; pos[i * 3 + 2] = origin.z;
+    const th = Math.random() * Math.PI * 2;
+    const ph = Math.acos(2 * Math.random() - 1);
+    const sp = 1.4 + Math.random() * 2.6;
+    vel.push(new THREE.Vector3(
+      sp * Math.sin(ph) * Math.cos(th),
+      sp * Math.cos(ph),
+      sp * Math.sin(ph) * Math.sin(th)
+    ));
+    const c = base.clone().lerp(new THREE.Color(0xffffff), Math.random() * 0.45);
+    col[i * 3] = c.r; col[i * 3 + 1] = c.g; col[i * 3 + 2] = c.b;
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const mat = new THREE.PointsMaterial({
+    size: 0.14, map: glowTex, vertexColors: true,
+    transparent: true, opacity: 1,
+    blending: THREE.AdditiveBlending, depthWrite: false
+  });
+  const pts = new THREE.Points(geo, mat);
+  scene.add(pts);
+  fireworks.push({ pts, geo, mat, vel, age: 0 });
+}
+
+/* ---------- 代码打字动画 ---------- */
+const codeLines = [
+  '// birthday_for_mom.js',
+  '// 献给世界上最美的你',
+  '',
+  'const mom = {',
+  '  name: "妈妈",',
+  '  role: "superhero",',
+  '  smile: Infinity',
+  '};',
+  '',
+  'function makeWish() {',
+  '  const cake = bake({',
+  '    flavor: "strawberry",',
+  '    candles: 1,',
+  '    wish: "健康 · 平安 · 喜乐"',
+  '  });',
+  '  cake.write("生日快乐");',
+  '  return cake;',
+  '}',
+  '',
+  'const surprise = makeWish();',
+  'surprise.lightCandles();',
+  'celebrate(surprise); // 我爱你 ❤'
+];
+const codeEl = document.getElementById('code');
+codeEl.innerHTML = codeLines.map((_, i) =>
+  `<div class="code-line"><span class="ln">${String(i + 1).padStart(2, '0')}</span><span class="txt"></span></div>`
+).join('');
+const txtEls = [...codeEl.querySelectorAll('.txt')];
+const totalChars = codeLines.reduce((a, l) => a + l.length, 0);
+
+function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function highlight(src) {
+  const re = /(\/\/[^\n]*)|("(?:[^"\\]|\\.)*")|('(?:[^'\\]|\\.)*')|\b(const|let|var|function|return|if|else|new|for|of|in|class|await|async|this|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(src))) {
+    out += esc(src.slice(last, m.index));
+    const cls = m[1] ? 'cm' : (m[2] || m[3]) ? 'st' : m[4] ? 'kw' : 'nu';
+    out += `<span class="${cls}">${esc(m[0])}</span>`;
+    last = re.lastIndex;
+  }
+  return out + esc(src.slice(last));
+}
+
+/* ---------- 文案层 ---------- */
+const codeBg = document.getElementById('codeBg');
+const elCountdown = document.getElementById('countdown');
+const elTitle = document.getElementById('mainTitle');
+const elSub = document.getElementById('subEn');
+const elBless = document.getElementById('blessing');
+const elHint = document.getElementById('hint');
+
+function place(el, op, dy, sc) {
+  el.style.opacity = op;
+  el.style.transform = `translate(-50%, calc(-50% + ${dy}px)) scale(${sc})`;
+}
+function placeBottom(el, op, dy, sc) {
+  el.style.opacity = op;
+  el.style.transform = `translate(-50%, ${dy}px) scale(${sc})`;
+}
+function appear(el, rt, start, dur, dy, bottom = false) {
+  const p = easeOutCubic(clamp((rt - start) / dur, 0, 1));
+  (bottom ? placeBottom : place)(el, p, dy * (1 - p), 0.94 + 0.06 * p);
+}
+
+/* ---------- 时间线 ---------- */
+let startTime = performance.now();
+let nextFw = 0;
+function startShow() {
+  startTime = performance.now();
+  nextFw = 0;
+  fireworks.forEach(f => { scene.remove(f.pts); f.geo.dispose(); f.mat.dispose(); });
+  fireworks.length = 0;
+  cake.scale.setScalar(0.001);
+  heart.visible = false;
+  [elCountdown, elTitle, elSub, elBless, elHint].forEach(el => { el.style.opacity = 0; });
+}
+addEventListener('pointerdown', startShow);
+
+/* ---------- 视差 ---------- */
+let px = 0, py = 0;
+addEventListener('pointermove', e => {
+  px = (e.clientX / innerWidth - 0.5) * 2;
+  py = (e.clientY / innerHeight - 0.5) * 2;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- 主循环 ---------- */
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  const t = now - startTime;
+  const rt = t - 4800; // 揭幕时间点
+
+  /* 代码背景 */
+  let cb;
+  if (t < 300) cb = t / 300;
+  else if (t < 2800) cb = 1;
+  else if (t < 3300) cb = 1 - 0.85 * ((t - 2800) / 500);
+  else cb = 0.15;
+  codeBg.style.opacity = clamp(cb, 0, 1);
+
+  /* 打字 */
+  const shown = Math.floor(totalChars * clamp((t - 150) / 2500, 0, 1));
+  let acc = 0;
+  for (let i = 0; i < codeLines.length; i++) {
+    const n = clamp(shown - acc, 0, codeLines[i].length);
+    txtEls[i].innerHTML = highlight(codeLines[i].slice(0, n)) +
+      (n < codeLines[i].length ? '<span class="cursor"></span>' : '');
+    acc += codeLines[i].length;
+  }
+
+  /* 倒计时 3 → 2 → 1 */
+  if (t >= 3000 && t < 4800) {
+    const idx = Math.floor((t - 3000) / 600);
+    const digit = ['3', '2', '1'][idx];
+    if (elCountdown.textContent !== digit) elCountdown.textContent = digit;
+    const local = (t - 3000) % 600;
+    const op = clamp(local / 110, 0, 1) * (1 - clamp((local - 430) / 170, 0, 1));
+    place(elCountdown, op, 0, 1 + 0.45 * (1 - easeOutCubic(local / 600)));
+  } else {
+    place(elCountdown, 0, 0, 1);
+  }
+
+  /* 揭幕 */
+  if (rt > 0) {
+    const grow = easeOutBack(clamp(rt / 950, 0, 1));
+    cake.scale.setScalar(Math.max(0.001, grow));
+    cake.rotation.y = Math.sin(t * 0.00022) * 0.12;
+
+    heart.visible = true;
+    const hp = easeOutCubic(clamp((rt - 450) / 900, 0, 1));
+    heart.scale.setScalar(hp * (1 + 0.028 * Math.sin(t * 0.0022)));
+    heart.rotation.y = Math.sin(t * 0.00055) * 0.28;
+    heart.position.y = 2.45 + Math.sin(t * 0.0012) * 0.06;
+
+    appear(elTitle, rt, 360, 820, -26);
+    appear(elSub, rt, 760, 820, 18);
+    appear(elBless, rt, 1160, 820, 14);
+    appear(elHint, rt, 1950, 760, 12, true);
+
+    if (rt > 180 && t > nextFw) {
+      firework();
+      nextFw = t + 520 + Math.random() * 320;
+    } else if (rt > 4200 && t > nextFw) {
+      firework();
+      nextFw = t + 2200 + Math.random() * 1400;
+    }
+  }
+
+  /* 烛火摇曳 */
+  for (const f of flames) {
+    const w = Math.sin(t * 0.009 + f.phase);
+    const w2 = Math.sin(t * 0.014 + f.phase * 1.7);
+    f.flame.scale.set(1 + w2 * 0.13, 1.9 + w * 0.22, 1 + w2 * 0.13);
+    f.flame.position.set(f.x + w2 * 0.006, f.y + w * 0.008, f.z);
+    f.core.position.set(f.x + w2 * 0.004, f.y - 0.02, f.z);
+    f.glow.position.set(f.x, f.y, f.z);
+    f.glow.material.opacity = 0.62 + w * 0.16;
+    const s = 0.58 + w * 0.06;
+    f.glow.scale.set(s, s, 1);
+  }
+
+  /* 浮尘 */
+  for (let i = 0; i < SP; i++) {
+    spPos[i * 3 + 1] += spSpeed[i] * dt;
+    if (spPos[i * 3 + 1] > 7) {
+      spPos[i * 3 + 1] = -2;
+      spPos[i * 3] = (Math.random() - 0.5) * 17;
+    }
+    spPos[i * 3] += Math.sin(t * 0.0007 + spPhase[i]) * 0.0018;
+  }
+  spGeo.attributes.position.needsUpdate = true;
+
+  /* 烟花物理 */
+  for (let i = fireworks.length - 1; i >= 0; i--) {
+    const f = fireworks[i];
+    f.age += dt;
+    const arr = f.geo.attributes.position.array;
+    for (let j = 0; j < f.vel.length; j++) {
+      const v = f.vel[j];
+      v.y -= 1.25 * dt;
+      v.multiplyScalar(0.985);
+      arr[j * 3]     += v.x * dt;
+      arr[j * 3 + 1] += v.y * dt;
+      arr[j * 3 + 2] += v.z * dt;
+    }
+    f.geo.attributes.position.needsUpdate = true;
+    f.mat.opacity = Math.max(0, 1 - f.age / 1.9);
+    if (f.age > 1.9) {
+      scene.remove(f.pts);
+      f.geo.dispose();
+      f.mat.dispose();
+      fireworks.splice(i, 1);
+    }
+  }
+
+  /* 相机视差 */
+  const targetX = px * 0.85 + Math.sin(t * 0.00018) * 0.35;
+  const targetY = 1.35 - py * 0.55;
+  camera.position.x += (targetX - camera.position.x) * 0.025;
+  camera.position.y += (targetY - camera.position.y) * 0.025;
+  camera.lookAt(0, 0.45, 0);
+
+  renderer.render(scene, camera);
+}
+requestAnimationFrame(frame);
+
+} /* end of WebGL branch */
+</script>
+</body>
+</html>
